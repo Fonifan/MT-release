@@ -1,0 +1,16 @@
+{
+  "steps": 850,
+  "method": "RGB crossfade of canonical original images; frozen ResNet18",
+  "normalization": "Retained global_mean and global_scale, unchanged",
+  "endpoints_exact_to_original_cache": true,
+  "context_generated": false,
+  "feature_noise": "Not in this cache; injected independently per trial during RL",
+  "alpha": "j/(T-1), j=0,...,T-1; first extinction cue CS+, last cue CS-minus",
+  "sha256": {
+    "pixel_features": "5f553ed1546ea3c7a27d12dfddd904893d601b8960d68b51dc2bc8594f63b3a5",
+    "retained_cache": "06f4e514344c9f9be4db69cb6f1a25b209d9ff0fb3200f26b6bb1c10c0a27044",
+    "driver": "f7b11bea95067648b19819a5433bfe9d0b76ffeaebf7e84ab23e3f79220ea593",
+    "cs_plus": "abafaad46a8baa6b0c3183befa00e6c7cc4a6a16cd00d3cc1e20323bef7cd862",
+    "cs_minus": "d7aebc8f7eb47f20b4f7babb265965d8b69d4b01f8514e50c8f74263df1c2b89"
+  }
+}

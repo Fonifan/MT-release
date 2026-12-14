@@ -1,0 +1,4 @@
+# Keep archived CSVs, cache files, and source fingerprints byte-preserved.
+* -text
+
+artifacts/data_manifest.csv whitespace=cr-at-eol

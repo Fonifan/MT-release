@@ -1,0 +1,107 @@
+{
+  "name": "final_mechanistic_v1",
+  "output_root": "outputs/mechanistic",
+  "seeds": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "branch_seed": "match_training_seed",
+  "torch_threads": 1,
+  "protocol": {
+    "acquisition_steps": 150,
+    "p_shock_acq": 1.0,
+    "extinction_steps": 850,
+    "p_shock_ext": 0.0,
+    "short_delay_steps": 40,
+    "sr_delay_steps": 1000,
+    "reminder_steps": 15,
+    "p_shock_reminder": 1.0,
+    "reacq_delay_steps": 1000,
+    "reacq_steps": 50,
+    "p_shock_reacq": 1.0
+  },
+  "conditions": [
+    {
+      "id": "reference",
+      "mode": "train_and_branch",
+      "train_overrides": {},
+      "continuation_overrides": {}
+    },
+    {
+      "id": "transformer_encoder",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "encoder_type": "transformer",
+        "transformer_num_layers": 1,
+        "transformer_num_heads": 4,
+        "transformer_feedforward_dim": 512,
+        "transformer_cache_size": 64,
+        "transformer_encoder_lr": 0.001
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "stick_breaking_prior",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "prior_type": "stick_breaking"
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "single_cause",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "k_max": 1
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "no_prior_kl",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "elbo_beta": 0.0
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "counterfactual_credit",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "actor_credit_mode": "counterfactual"
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "counterfactual_credit_fixed_entropy",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "actor_credit_mode": "counterfactual",
+        "entropy_mode": "fixed",
+        "entropy_coeff": 0.01
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "freezing_proxy_actor_input",
+      "mode": "train_and_branch",
+      "train_overrides": {
+        "actor_state_mode": "expected_shock"
+      },
+      "continuation_overrides": {}
+    },
+    {
+      "id": "no_declared_delay_decay",
+      "mode": "branch_only",
+      "source_condition": "reference",
+      "train_overrides": {},
+      "continuation_overrides": {
+        "decay_counts_during_declared_delays": false
+      }
+    }
+  ]
+}

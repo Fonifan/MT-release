@@ -1,0 +1,263 @@
+{
+  "name": "current_reference_sensitivity",
+  "seed": 24,
+  "baseline": {
+    "hidden_size": 32,
+    "actor_critic_hidden_size": 32,
+    "num_layers": 1,
+    "dropout": 0.0,
+    "k_max": 8,
+    "prior_alpha": 0.9,
+    "prior_type": "ddcrp",
+    "counts_decay": 0.98,
+    "belief_ema_decay": 0.8,
+    "crp_baseline_b": 5.0,
+    "reward_base_init_p": 0.1875,
+    "reward_weight": 3.0,
+    "elbo_beta": 1.0,
+    "split_penalty_lambda": 2,
+    "obs_pool": "mean",
+    "lr": 0.001,
+    "reward_decoder_lr": 0.05,
+    "infer_net_lr": 0.2,
+    "actor_lr": 0.0007,
+    "critic_lr": 0.001,
+    "actor_critic_gamma": 0.9,
+    "entropy_coeff": 0.5,
+    "entropy_mode": "adaptive",
+    "normalize_advantage": true,
+    "belief_input_scale": 32.0,
+    "obs_type": "feature",
+    "feature_cache_path": "data/cs_features.pt",
+    "feature_noise_std": 0.1
+  },
+  "oat": {
+    "groups": {
+      "mechanism": {
+        "k_max": [
+          8,
+          10,
+          12,
+          16,
+          32
+        ],
+        "prior_alpha": [
+          0.1,
+          0.3,
+          0.9,
+          2.0,
+          5.0
+        ],
+        "counts_decay": [
+          0.9,
+          0.95,
+          0.98,
+          0.99,
+          0.995,
+          1.0
+        ],
+        "belief_ema_decay": [
+          0.0,
+          0.5,
+          0.8,
+          0.9,
+          0.95,
+          0.98
+        ],
+        "crp_baseline_b": [
+          0.0,
+          1.0,
+          5.0,
+          15.0,
+          30.0,
+          60.0
+        ],
+        "reward_base_init_p": [
+          0.02,
+          0.05,
+          0.1,
+          0.1875,
+          0.3,
+          0.5
+        ],
+        "reward_weight": [
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          3.0,
+          5.0,
+          10.0
+        ],
+        "elbo_beta": [
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0
+        ],
+        "split_penalty_lambda": [
+          0.0,
+          0.5,
+          1.0,
+          2.0,
+          5.0,
+          10.0
+        ]
+      },
+      "learning": {
+        "hidden_size": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "num_layers": [
+          1,
+          2
+        ],
+        "lr": [
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "infer_net_lr": [
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.2
+        ],
+        "reward_decoder_lr": [
+          0.01,
+          0.025,
+          0.05,
+          0.1,
+          0.2
+        ]
+      },
+      "policy": {
+        "actor_critic_hidden_size": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "actor_lr": [
+          0.0003,
+          0.001,
+          0.003,
+          0.0007
+        ],
+        "entropy_coeff": [
+          0.001,
+          0.01,
+          0.05,
+          0.5
+        ],
+        "belief_input_scale": [
+          128.0,
+          256.0,
+          512.0,
+          1024.0,
+          32.0
+        ]
+      },
+      "perception": {
+        "feature_noise_std": [
+          0.05,
+          0.1,
+          0.2,
+          0.5
+        ]
+      }
+    },
+    "controls": [
+      {
+        "id": "prior_type__stick_breaking",
+        "group": "control",
+        "overrides": {
+          "prior_type": "stick_breaking"
+        }
+      }
+    ]
+  },
+  "combinations": {
+    "retrieval_decay_x_baseline": {
+      "group": "mechanism",
+      "parameters": {
+        "counts_decay": [
+          0.95,
+          0.98,
+          0.995
+        ],
+        "crp_baseline_b": [
+          5.0,
+          15.0,
+          30.0
+        ]
+      }
+    },
+    "evidence_weight_x_horizon": {
+      "group": "mechanism",
+      "parameters": {
+        "reward_weight": [
+          1.0,
+          3.0,
+          5.0
+        ],
+        "belief_ema_decay": [
+          0.8,
+          0.9,
+          0.95
+        ]
+      }
+    },
+    "new_cause_pressure_x_fresh_risk": {
+      "group": "mechanism",
+      "parameters": {
+        "prior_alpha": [
+          0.3,
+          0.9,
+          2.0
+        ],
+        "reward_base_init_p": [
+          0.05,
+          0.1875,
+          0.3
+        ]
+      }
+    },
+    "routing_lr_x_reward_lr": {
+      "group": "learning",
+      "parameters": {
+        "infer_net_lr": [
+          0.025,
+          0.05,
+          0.1,
+          0.2
+        ],
+        "reward_decoder_lr": [
+          0.025,
+          0.05,
+          0.1
+        ]
+      }
+    },
+    "capacity_x_new_cause_pressure": {
+      "group": "mechanism",
+      "parameters": {
+        "k_max": [
+          8,
+          16,
+          32
+        ],
+        "prior_alpha": [
+          0.3,
+          0.9,
+          2.0
+        ]
+      }
+    }
+  }
+}

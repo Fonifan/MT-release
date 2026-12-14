@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+outputs/
+runs/
+*.log
+*.partial
+.matplotlib-cache/
+.DS_Store
+*.tar.gz
+*.zip
+data/cs_images/
+data/cs_stats/
