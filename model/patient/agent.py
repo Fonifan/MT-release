@@ -159,20 +159,27 @@ class PatientAgent:
         next_delay_before,
         done,
         train=True,
+        train_policy=True,
     ):
         """Update the generative model, TD critic, and configured actor-credit rule.
 
         When train=False (eval), no gradient steps are taken on either model;
         beliefs, LSTM state, CRP counts and cause spawning still evolve. All
-        diagnostics are deposited via StepLogger; nothing is returned."""
+        diagnostics are deposited via StepLogger; nothing is returned.
+
+        q_z=None marks a trial whose US was hidden by avoidance: the generative model
+        skips it. train_policy=False marks a trial without a choice."""
         if not self._trial_open:
             raise RuntimeError("Patient update requires an open trial")
-        self.generative.update_generative(
-            x_t_vec=x_t_vec,
-            s_t=s_t,
-            q_z=q_z,
-            train=train,
-        )
+        if q_z is None:
+            self.generative.skip_trial()
+        else:
+            self.generative.update_generative(
+                x_t_vec=x_t_vec,
+                s_t=s_t,
+                q_z=q_z,
+                train=train,
+            )
         next_b = None if done else self.predict_belief(
             next_x_vec,
             log_prediction=False,
@@ -188,6 +195,6 @@ class PatientAgent:
             next_x_vec=next_x_vec,
             next_b=next_b,
             done=done,
-            train=train,
+            train=train and train_policy,
         )
         self._trial_open = False

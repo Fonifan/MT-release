@@ -27,6 +27,7 @@ class PatientEnv:
             "phase": params["phase"],
             "ext_progress": params["ext_progress"],
             "segment": params.get("segment"),
+            "avoid_available": params["avoid_available"],
             "delay_before": params.get("delay_before", 0),
             "p_shock_env": float(params["p_shock"]),
             **gen_info,

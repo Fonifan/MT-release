@@ -58,11 +58,9 @@ class GenerativeManager:
             base_init_p=self.cfg.reward_base_init_p,
         )
 
-        # Two params need a faster LR than the shared cfg.lr (1e-3), which Adam caps at ~lr/step —
-        # too slow to converge within one episode: the reward decoder's per-cause shock logit (a
-        # single additive param → learns danger) and g_phi/infer_net (few assignment-logit params →
-        # amortizes the routing map). Each gets its own faster group. See config.{reward_decoder,
-        # infer_net}_lr; the infer_net group is the 8/12 neural-posterior fix (CONSTRAINTS.md C6/C9).
+        # g_phi/infer_net (few assignment-logit params → amortizes the routing map) needs a faster LR
+        # than the shared cfg.lr (1e-3), which Adam caps at ~lr/step — too slow to converge within one
+        # episode. See config.infer_net_lr; it is the 8/12 neural-posterior fix (CONSTRAINTS.md C6/C9).
         if self.cfg.encoder_type == "lstm":
             shared_parameters = list(itertools.chain(
                 self.encoder.parameters(),
@@ -72,7 +70,6 @@ class GenerativeManager:
             optimizer_groups = [
                 {"params": shared_parameters},
                 {"params": list(self.infer_net.parameters()), "lr": self.cfg.infer_net_lr},
-                {"params": list(self.decoder_rew.parameters()), "lr": self.cfg.reward_decoder_lr},
             ]
         else:
             optimizer_groups = [
@@ -87,9 +84,13 @@ class GenerativeManager:
                     "lr": self.cfg.transformer_encoder_lr,
                 },
                 {"params": list(self.infer_net.parameters()), "lr": self.cfg.infer_net_lr},
-                {"params": list(self.decoder_rew.parameters()), "lr": self.cfg.reward_decoder_lr},
             ]
         self.gen_optimizer = torch.optim.Adam(optimizer_groups, lr=self.cfg.lr)
+        # The per-cause shock logits learn by plain SGD, i.e. by a delta rule:
+        #   logit_k += reward_decoder_lr * reward_weight * q(z=k) * (shock - p_shock_k).
+        # Adam's momentum kept changing the value of a cause that was no longer active.
+        self.shock_optimizer = torch.optim.SGD(
+            self.decoder_rew.parameters(), lr=self.cfg.reward_decoder_lr)
 
         self.reset_episode()
 
@@ -119,6 +120,7 @@ class GenerativeManager:
             "decoder_obs": self.decoder_obs.state_dict(),
             "decoder_rew": self.decoder_rew.state_dict(),
             "gen_optimizer": self.gen_optimizer.state_dict(),
+            "shock_optimizer": self.shock_optimizer.state_dict(),
             "lstm_state": self.lstm_state,
             "counts": self.counts,
             "active_causes": self.active_causes,
@@ -135,6 +137,7 @@ class GenerativeManager:
         self.decoder_obs.load_state_dict(d["decoder_obs"])
         self.decoder_rew.load_state_dict(d["decoder_rew"])
         self.gen_optimizer.load_state_dict(d["gen_optimizer"])
+        self.shock_optimizer.load_state_dict(d["shock_optimizer"])
         self.lstm_state = d["lstm_state"]
         self.counts = d["counts"]
         self.active_causes = d["active_causes"]
@@ -161,6 +164,11 @@ class GenerativeManager:
             # logits or a stale structural split trend.
             self._learned_ema = None
             self._split_gap_ema = None
+
+    def skip_trial(self):
+        """Pass one trial whose US was not observed. There is nothing to infer or learn
+        from; only the ordinary per-trial decay of the ddCRP counts takes place."""
+        self.counts = self.cfg.counts_decay * self.counts
 
     def _learned_q_z(self, posterior_logits, s_t):
         """Learned amortized posterior (the deep posterior):
@@ -363,12 +371,14 @@ class GenerativeManager:
 
         if train:
             self.gen_optimizer.zero_grad()
+            self.shock_optimizer.zero_grad()
             loss_value.backward()
             log_grad_norms(self.encoder, "encoder")
             log_grad_norms(self.posterior, "posterior")
             log_grad_norms(self.decoder_obs, "dec_obs")
             log_grad_norms(self.decoder_rew, "dec_rew")
             self.gen_optimizer.step()
+            self.shock_optimizer.step()
 
         # Commit persistent state once. Unsupported future slots and a rejected
         # candidate retain no evidence history.

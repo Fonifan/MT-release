@@ -90,9 +90,9 @@ class PatientEnvConfig:
     # learns a mean vector and isotropic variance for each persistent cause.
     obs_decoder_type: str = "shared"
     lr: float = 1e-3
-    # Faster LR for the reward decoder: its per-cause shock logit is one additive param,
-    # Adam-capped at ~lr, so the shared 1e-3 is too slow to learn danger within an episode.
-    reward_decoder_lr: float = 0.05
+    # Learning rate of the per-cause shock logits, learned by plain SGD (thesis: Adam, 0.05).
+    # One update is reward_decoder_lr * reward_weight * q(z=k) * (shock - p_shock_k).
+    reward_decoder_lr: float = 0.048
     # Faster LR for the learned inference net g_phi (InferenceNet): its assignment logits are few
     # params, and the shared 1e-3 is too slow to amortize the routing map within one episode. The
     # seed-24 sensitivity + superposition screens promoted 0.2 together with belief_ema_decay=0.8
@@ -132,7 +132,9 @@ class PatientEnvConfig:
     # Number of independently sampled, actually rewarded action replicas at the
     # same pre-US state. Unlike temporal batching, this retains one optimizer
     # update per environment trial and estimates the on-policy action expectation.
-    policy_action_replicas: int = 32
+    # 1 (thesis: 32): the actor learns only from the action it took. Replicas of a trial whose
+    # US was hidden by avoidance would have to be rewarded with an outcome nobody saw.
+    policy_action_replicas: int = 1
     # Counterfactual-mode normalization: make shock->avoid and omission->approach
     # have equal update strength. False weights the target by the literal gap between
     # the configured shock and avoidance costs. The critic always regresses raw returns.
@@ -149,7 +151,8 @@ class PatientEnvConfig:
     # initialization, critic input (full b_pred), and actor-credit rule stay matched.
     actor_state_mode: str = "full_belief"
     # Data generation params
-    acquisition_steps: int = 150
+    acquisition_steps: int = 150        # Pavlovian: the avoidance response is not available
+    avoidance_steps: int = 100          # avoidance learning: same contingency, response available
     extinction_steps: int = 850
     calm_steps: int = 50
 
@@ -166,11 +169,9 @@ class PatientEnvConfig:
     # than inheriting p_shock_acq so paired probes remain matched even when acquisition
     # settings are varied in a future experiment.
     p_shock_reacq: float = 1.0
-    reminder_steps: int = 15            # reinstatement: unsignaled-US burst. 15 (< Song's 35) is short
-                                        # enough that gradual extinction can't re-learn danger under the
-                                        # train-on continuations, so the abrupt-vs-gradual dissociation
-                                        # survives (abrupt reinstates by inference snap-back; gradual stays
-                                        # protected). At 35 both re-learn and the dissociation collapses.
+    reminder_steps: int = 15            # reinstatement: shocks with the CS present (Song: 35). Both
+                                        # schedules gain about equally: abrupt by reactivating the old
+                                        # cause, gradual by relearning its single cause.
     p_shock_reminder: float = 1.0       # reinstatement: shock prob during the reminder
     # Song test delays in steps. The short delay is shared everywhere (reinstatement D1 == D2 == SR's
     # pre-memory-test delay == memory-test length) and must be << the long SR delay.
@@ -183,6 +184,13 @@ class PatientEnvConfig:
     extinction_schedule: str = "abrupt"
     shock_cost: float = 10.0
     avoid_cost: float = 1.0
+    # An avoided trial hides its US from the generative model and the policy. False is the
+    # control in which avoidance removes the cost of the shock but not the evidence.
+    avoid_hides_outcome: bool = True
+    # Is the avoidance response available during extinction? False = response prevention.
+    avoid_available_ext: bool = True
+    # ... and in the continuation tests? The reinstatement reminder is always inescapable.
+    avoid_available_test: bool = True
 
     # Phase 3 (high-dim feature observations)
     obs_type: str = "feature"           # "feature" (adopted, Phase 3) or "gaussian" (legacy Phase 1)

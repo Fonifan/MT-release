@@ -2,7 +2,7 @@ name: patient-extinction
 channels:
   - defaults
 dependencies:
-  - python=3.12.12
+  - python=3.13
   - pip
   - pip:
       - -r requirements.txt

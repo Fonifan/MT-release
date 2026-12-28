@@ -26,10 +26,11 @@ def run_episode(agent, cfg, csv_path, seed, schedule, train=True, continuation=F
             b_pred = agent.predict_belief(x_t)
             actor_state = agent.actor_state(b_pred)
             a_t = agent.act(x_t, actor_state)
-            avoid = float(a_t)
+            avoid = float(a_t) if info["avoid_available"] else 0.0
 
             (r_t, s_t), done, x_next, outcome_info, next_info = env.step(avoid)
-            q_post = agent.infer_belief(x_t, s_t)
+            hidden = cfg.avoid_hides_outcome and avoid == 1.0
+            q_post = None if hidden else agent.infer_belief(x_t, s_t)
 
             agent.update(
                 x_t_vec=x_t,
@@ -45,11 +46,15 @@ def run_episode(agent, cfg, csv_path, seed, schedule, train=True, continuation=F
                 ),
                 done=done,
                 train=train,
+                train_policy=info["avoid_available"],
             )
 
             StepLogger.instance().add(
                 t=info["t"],
                 phase=info["phase"],
+                segment=info["segment"],
+                avoid_available=int(info["avoid_available"]),
+                observed=int(not hidden),
                 shock=outcome_info["shock"],
                 avoid=avoid,
                 done=done,

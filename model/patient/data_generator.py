@@ -28,6 +28,8 @@ class Segment:
     delay_before: elapsed time applied before the first cue of this segment.
     interp_from_prev: if True, x_mean/p_shock are linearly interpolated from the
         previous segment's values across this segment (gradual extinction).
+    avoid_available: if False the agent can only approach (Pavlovian trials,
+        response prevention). It makes no choice, so the policy does not learn.
     """
     name: str
     steps: int
@@ -35,6 +37,7 @@ class Segment:
     p_shock: float
     delay_before: int = 0
     interp_from_prev: bool = False
+    avoid_available: bool = True
 
 
 class SegmentSchedule(Schedule):
@@ -94,5 +97,6 @@ class SegmentSchedule(Schedule):
             "p_shock": float(p_shock),
             "ext_progress": float(ext_progress),
             "segment": seg.name,
+            "avoid_available": seg.avoid_available,
             "delay_before": int(seg.delay_before) if local_t == 0 else 0,
         }

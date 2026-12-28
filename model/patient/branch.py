@@ -125,7 +125,7 @@ def main():
     train_csvs = sorted(glob.glob(str(branch_path.parent / "train_e*.csv")))
     if train_csvs:
         train_df = pd.read_csv(train_csvs[-1])
-        ext = train_df[train_df["phase"] == 1]
+        ext = train_df[train_df["segment"] == "extinction"]
         if len(ext):
             floor = ext["avoid"].tail(100).mean()
 

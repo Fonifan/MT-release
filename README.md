@@ -1,5 +1,9 @@
 # Patient
 
+**This is the final paper version. Its experiments, the changes against the thesis release and the
+commands to reproduce them are in `CHANGES.md`.** The text below describes the thesis release, whose
+scripts expect the original protocol. Python 3.13 and `requirements.txt` are what the paper version ran with.
+
 Research code for **Latent State Inference as a Mechanism for Fear Extinction
 and Spontaneous Recovery**, by Ivan Manoilov and Sebastian Tschiatschek,
 University of Vienna.
